@@ -1,5 +1,6 @@
 package potatoblog
 
+import potatoblog.gui.*
 import com.google.inject.*
 import com.google.inject.matcher.*
 import com.google.inject.spi.*
