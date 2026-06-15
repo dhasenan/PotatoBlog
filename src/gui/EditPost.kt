@@ -33,6 +33,8 @@ class NewPostPopup @Inject constructor(
   val buttonContainer = Composite(self, 0)
   val ok = Button(buttonContainer, SWT.RIGHT)
   val cancel = Button(buttonContainer, SWT.RIGHT)
+  val FORMATS = listOf(BodyType.MARKDOWN, BodyType.HTML)
+  val TYPES = listOf(PostType.BLOGPOST, PostType.PAGE)
   init {
     self.layout = GridLayout(2, true)
     val buttonContainerLayout = RowLayout()
@@ -49,12 +51,12 @@ class NewPostPopup @Inject constructor(
     formatLabel.layoutData = GridData(SWT.LEFT, SWT.FILL, false, false)
     formatSelect.layoutData = GridData(SWT.FILL, SWT.FILL, true, false)
     formatSelect.setItems("Markdown", "HTML")
-    formatSelect.data = listOf(BodyType.MARKDOWN, BodyType.HTML)
+    formatSelect.data = FORMATS
     typeLabel.text = "Type"
     typeLabel.layoutData = GridData(SWT.LEFT, SWT.FILL, false, false)
     typeSelect.layoutData = GridData(SWT.FILL, SWT.FILL, true, false)
     typeSelect.setItems("Post", "Page")
-    typeSelect.data = listOf(PostType.BLOGPOST, PostType.PAGE)
+    typeSelect.data = TYPES
     buttonContainer.layoutData = GridData(SWT.FILL, SWT.FILL, true, false, 2, 1)
     ok.text = "&Ok"
     ok.addListener(SWT.Selection, {evt -> okClicked() })
@@ -65,10 +67,8 @@ class NewPostPopup @Inject constructor(
   fun okClicked() {
     val post = Post()
     post.path = pathEntry.text
-    val btd = formatSelect.data as List<BodyType>
-    post.bodyType = btd[formatSelect.selectionIndex]
-    val ptd = typeSelect.data as List<PostType>
-    post.type = ptd[typeSelect.selectionIndex]
+    post.bodyType = FORMATS[formatSelect.selectionIndex]
+    post.type = TYPES[typeSelect.selectionIndex]
     ctx.blog!!.posts.add(post)
     bus.post(FileAdded(post))
     bus.post(FileOpened(post))
@@ -97,9 +97,10 @@ class PostInfoView @Inject constructor(
   lateinit var expander: ExpandItem
   lateinit var expandBar: ExpandBar
   val listeners = mutableListOf<ModifyListener>()
+  val POST_TYPE = listOf(PostType.PAGE, PostType.BLOGPOST)
 
   override fun build() {
-    expandBar = ExpandBar(parent as Composite, SWT.V_SCROLL.or(SWT.FILL))
+    expandBar = ExpandBar(parent, SWT.V_SCROLL.or(SWT.FILL))
     expandBar.layout = FillLayout()
     expandBar.layoutData = GridData(SWT.FILL, SWT.TOP, true, false)
     self = Composite(expandBar, SWT.FILL)
@@ -127,7 +128,7 @@ class PostInfoView @Inject constructor(
     label("Type")
     postType = Combo(self, SWT.DROP_DOWN)
     postType.setItems("Page", "Post")
-    postType.data = listOf(PostType.PAGE, PostType.BLOGPOST)
+    postType.data = POST_TYPE
     postType.layoutData = GridData(SWT.FILL, SWT.CENTER, true, false)
     postType.addListener(SWT.Selection, { modified(it) })
     // publication status
@@ -184,7 +185,7 @@ class PostInfoView @Inject constructor(
       0,
       java.time.ZoneId.systemDefault()
     )
-    p.type = (postType.data as List<PostType>)[postType.selectionIndex]
+    p.type = POST_TYPE[postType.selectionIndex]
     if (publicationStatus.selection) {
       p.status = PostStatus.PUBLISHED
     } else {
@@ -223,12 +224,12 @@ class EditView @Inject constructor(
   val infoView: PostInfoView,
   val display: Display
 ): View<Composite>() {
-  lateinit var bodyEdit: StyledText
+  lateinit var bodyEdit: TextEdit
   var post: Post? = null
   val listeners = mutableListOf<ModifyListener>()
 
   override fun build() {
-    self = Composite(parent as Composite, SWT.FILL)
+    self = Composite(parent, SWT.FILL)
     self.setLayout(GridLayout(1, true))
     infoView.parent = self
     infoView.addModifyListener({
@@ -237,14 +238,12 @@ class EditView @Inject constructor(
       }
     })
 
-    val fonts = display.getFontList("Monospace", true)
-    bodyEdit = StyledText(self, SWT.MULTI.or(SWT.V_SCROLL))
+    bodyEdit = TextEdit(self, display)
     bodyEdit.layoutData = GridData(SWT.FILL, SWT.FILL, true, true)
-    bodyEdit.font = Font(display, fonts[0])
     bodyEdit.addModifyListener({
       val p = post
       if (p != null) {
-        p.unsavedBody = text
+        p.unsavedBody = bodyEdit.text
         for (listener in listeners) {
           listener.modifyText(it)
         }
@@ -275,12 +274,6 @@ class EditView @Inject constructor(
   fun addModifyListener(m: ModifyListener) {
     listeners.add(m)
   }
-
-  val text: String
-    get() {
-      // For some reason, `text` often comes with trailing null bytes
-      return bodyEdit.text.replace("\u0000", "")
-    }
 }
 
 @Singleton
@@ -291,7 +284,7 @@ class Preview @Inject constructor(
   var post: Post? = null
 
   override fun build() {
-    self = Browser(parent as Composite, SWT.NONE)
+    self = Browser(parent, SWT.NONE)
     self.javascriptEnabled = false
     // I want a callback that lets me reject attempts to browse outside the correct domain
     // But that seems not to be possible

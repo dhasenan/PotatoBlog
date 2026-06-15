@@ -15,20 +15,32 @@ import java.util.Timer
 import java.nio.file.*
 import java.util.stream.Stream
 
-abstract class View<TComposite> where TComposite : Widget {
-  lateinit var self: TComposite
+fun formLabel(parent: Composite, text: String): Label {
+  val label = Label(parent, 0)
+  label.text = text
+  label.layoutData = GridData(SWT.LEFT, SWT.CENTER, false, false)
+  return label
+}
 
-  var parent: Widget? = null
+abstract class View<TComposite> where TComposite : Composite {
+  lateinit var self: TComposite
+  private lateinit var _parent: Composite
+  var parent: Composite
   set(value) {
-    field = value
+    _parent = value
     build()
     val s = self
-    if (s is Control) {
-      s.pack()
-    }
+    s.pack()
+  }
+  get() {
+    return _parent
   }
 
   abstract fun build()
+
+  var layoutData: Any
+    get() { return self.layoutData} 
+    set(value) { self.layoutData = value }
 }
 
 @Singleton
@@ -53,3 +65,31 @@ fun ctrl(c: Char): Int {
   return SWT.MOD1 or c.code
 }
 
+class TextEdit @Inject constructor(parent: Composite, val display: Display): View<StyledText>() {
+  init {
+    this.parent = parent
+  }
+  override fun build() {
+    self = StyledText(parent, SWT.FILL)
+    val fonts = display.getFontList("Monospace", true)
+    self = StyledText(self, SWT.MULTI.or(SWT.V_SCROLL))
+    self.layoutData = GridData(SWT.FILL, SWT.FILL, true, true)
+    self.font = Font(display, fonts[0])
+    // TODO line numbers etc
+  }
+
+  fun addModifyListener(listener: ModifyListener) {
+    self.addModifyListener(listener)
+  }
+
+  var editable: Boolean
+    get() { return self.editable }
+    set(v) { self.editable = v }
+
+  var text: String
+    get() {
+      // For some reason, `text` often comes with trailing null bytes
+      return self.text.replace("\u0000", "")
+    }
+    set(v) { self.text = v }
+}

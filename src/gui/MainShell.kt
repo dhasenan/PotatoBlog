@@ -20,10 +20,11 @@ class FileMenuView @Inject constructor(
   val controller: FileMenuController,
   val shell: Shell,
   val injector: com.google.inject.Injector
-) : View<Menu>() {
-  override fun build() {
+) {
+  lateinit var self: Menu
+  fun build(parent: Menu) {
     controller.view = this
-    val parentMenu = parent as Menu
+    val parentMenu = parent
     val fileItem = MenuItem(parentMenu, SWT.CASCADE)
     val fileMenu = Menu(parentMenu)
     self = fileMenu
@@ -149,7 +150,7 @@ class MainMenu @Inject constructor(
   init {
     val menu = Menu(shell, SWT.BAR)
     shell.menuBar = menu
-    files.parent = menu
+    files.build(menu)
   }
 }
 

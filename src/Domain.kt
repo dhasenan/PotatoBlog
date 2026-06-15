@@ -2,6 +2,8 @@ package potatoblog
 
 import java.time.*
 import java.io.*
+import java.nio.charset.*
+import java.nio.ByteBuffer
 import java.net.URLConnection
 import org.apache.commons.io.IOUtils
 import com.fasterxml.jackson.annotation.JsonIgnore
@@ -93,6 +95,9 @@ fun now(): ZonedDateTime = ZonedDateTime.ofInstant(
 interface BlogFile {
   var path: String
   val mimeType: String
+  var body: String
+  val canEditAsText: Boolean
+  var unsavedBody: String?
 }
 
 class Post: BlogFile {
@@ -108,9 +113,11 @@ class Post: BlogFile {
   var author: String? = null
 
   @JsonIgnore
-  var body = "This is my post, and I am proud of it"
+  override var body = "This is my post, and I am proud of it"
   @JsonIgnore
-  var unsavedBody: String? = null
+  override var unsavedBody: String? = null
+
+  override val canEditAsText = true
 
   override val mimeType: String
     get() {
@@ -145,7 +152,37 @@ class StaticFile: BlogFile {
   var data = ByteArray(0)
 
   val shouldCopy: Boolean
-    get() { return !path.endsWith(".mustache") }
+    get() { return usage == FileUsage.PUBLISH }
+
+  var _canEditAsText: Boolean? = null
+  override val canEditAsText: Boolean
+    @JsonIgnore
+    get() {
+      // I want to memoize this
+      val c = _canEditAsText
+      if (c != null) {
+        return c
+      }
+      try {
+        val b = body
+        _canEditAsText = true
+      } catch (e: CharacterCodingException) {
+        _canEditAsText = false
+      }
+      return _canEditAsText as Boolean
+    }
+
+  override var body: String
+    @JsonIgnore
+    get() {
+      return StandardCharsets.UTF_8.decode(ByteBuffer.wrap(data)).toString()
+    }
+    @JsonIgnore
+    set(v) {
+      data = StandardCharsets.UTF_8.encode(v).array()
+    }
+  @JsonIgnore
+  override var unsavedBody: String? = null
 }
 
 class Theme {
