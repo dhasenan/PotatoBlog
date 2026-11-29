@@ -295,7 +295,9 @@ class Preview @Inject constructor(
   }
 
   fun showDefaultText() {
-    self.setText("<html><body>Open a post or page to see a preview of it</body></html>", false)
+    self.setText("""<html><body>Open a post or page to see a preview of it!<br>
+To preview template changes, open a post or a page first, then open the template you want to modify.
+</body></html>""", false)
   }
 
   @Subscribe

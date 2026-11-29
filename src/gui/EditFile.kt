@@ -24,7 +24,6 @@ class EditTextFileView @Inject constructor(
   private val USAGE_OPTIONS = listOf(FileUsage.PUBLISH, FileUsage.TEMPLATE)
   
   override fun build() {
-    println("build EditTextFileView: ${java.lang.System.identityHashCode(this)}")
     self = Composite(parent, SWT.FILL.or(SWT.PUSH))
     self.layout = GridLayout(1, true)
 
@@ -75,11 +74,10 @@ class EditTextFileView @Inject constructor(
     val file = f.file
     if (file !is StaticFile) return
     this.file = file
-    println("fileOpened EditTextFileView: ${java.lang.System.identityHashCode(this)}")
     path.text = file.path
     usage.select(if (file.usage == FileUsage.PUBLISH) { 0 } else { 1 })
     if (file.canEditAsText) {
-      text.text = file.body
+      text.text = file.unsavedBody ?: file.body
       text.editable = true
     } else {
       text.editable = false

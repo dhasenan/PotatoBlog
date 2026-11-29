@@ -166,7 +166,6 @@ class FilesystemVisitor(val basePath: String): RenderVisitor {
   }
 
   override fun file(filePath: String, data: ByteArray) {
-    println("writing ${filePath} with ${data.size} bytes")
     val path = Paths.get(basePath, filePath)
     Files.write(path, data)
   }

@@ -86,8 +86,12 @@ class BlogServer @Inject constructor(val ctx: Context): Handler.Abstract() {
     for (file in blog.staticFiles) {
       if (samePath(file.path, path)) {
         resp.headers.put(HttpHeader.CONTENT_TYPE, file.mimeType)
-        Content.Sink.write(resp, true, ByteBuffer.wrap(file.data))
-        cb.succeeded()
+        if (file.unsavedBody != null) {
+          Content.Sink.write(resp, true, file.unsavedBody, cb)
+        } else {
+          Content.Sink.write(resp, true, ByteBuffer.wrap(file.data))
+          cb.succeeded()
+        }
         return true
       }
     }
@@ -96,8 +100,12 @@ class BlogServer @Inject constructor(val ctx: Context): Handler.Abstract() {
     for (file in blog.theme.files) {
       if (samePath(file.path, path)) {
         resp.headers.put(HttpHeader.CONTENT_TYPE, file.mimeType)
-        Content.Sink.write(resp, true, ByteBuffer.wrap(file.data))
-        cb.succeeded()
+        if (file.unsavedBody != null) {
+          Content.Sink.write(resp, true, file.unsavedBody, cb)
+        } else {
+          Content.Sink.write(resp, true, ByteBuffer.wrap(file.data))
+          cb.succeeded()
+        }
         return true
       }
     }
