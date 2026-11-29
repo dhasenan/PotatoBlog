@@ -222,14 +222,13 @@ class PostInfoView @Inject constructor(
 class EditView @Inject constructor(
   val ctx: Context,
   val infoView: PostInfoView,
-  val display: Display
+  val bodyEdit: TextEdit,
 ): View<Composite>() {
-  lateinit var bodyEdit: TextEdit
   var post: Post? = null
   val listeners = mutableListOf<ModifyListener>()
 
   override fun build() {
-    self = Composite(parent, SWT.FILL)
+    self = Composite(parent, SWT.FILL.or(SWT.PUSH))
     self.setLayout(GridLayout(1, true))
     infoView.parent = self
     infoView.addModifyListener({
@@ -238,7 +237,7 @@ class EditView @Inject constructor(
       }
     })
 
-    bodyEdit = TextEdit(self, display)
+    bodyEdit.parent = self
     bodyEdit.layoutData = GridData(SWT.FILL, SWT.FILL, true, true)
     bodyEdit.addModifyListener({
       val p = post

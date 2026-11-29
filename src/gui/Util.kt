@@ -65,16 +65,15 @@ fun ctrl(c: Char): Int {
   return SWT.MOD1 or c.code
 }
 
-class TextEdit @Inject constructor(parent: Composite, val display: Display): View<StyledText>() {
-  init {
-    this.parent = parent
-  }
+class TextEdit @Inject constructor(val display: Display): View<StyledText>() {
+  val mainStyle = StyleRange()
   override fun build() {
-    self = StyledText(parent, SWT.FILL)
     val fonts = display.getFontList("Monospace", true)
-    self = StyledText(self, SWT.MULTI.or(SWT.V_SCROLL))
-    self.layoutData = GridData(SWT.FILL, SWT.FILL, true, true)
-    self.font = Font(display, fonts[0])
+    self = StyledText(parent, SWT.BORDER.or(SWT.V_SCROLL).or(SWT.WRAP))
+    self.font = Font(display, fonts[0].name, 18, SWT.NORMAL)
+    // TODO
+    mainStyle.foreground = display.getSystemColor(SWT.COLOR_WHITE)
+    mainStyle.background = display.getSystemColor(SWT.COLOR_BLACK)
     // TODO line numbers etc
   }
 
@@ -91,5 +90,8 @@ class TextEdit @Inject constructor(parent: Composite, val display: Display): Vie
       // For some reason, `text` often comes with trailing null bytes
       return self.text.replace("\u0000", "")
     }
-    set(v) { self.text = v }
+    set(v) {
+      self.text = v
+      self.editable = true
+    }
 }

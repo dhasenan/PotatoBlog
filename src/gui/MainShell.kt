@@ -155,14 +155,50 @@ class MainMenu @Inject constructor(
 }
 
 @Singleton
+class MainEditView @Inject constructor(
+    val editView: EditView,
+    val editTextFile: EditTextFileView,
+    val preview: Preview,
+): View<SashForm>() {
+  lateinit var editStack: StackLayout
+  lateinit var editStackComposite: Composite
+  var lastPost: Post? = null
+
+  override fun build() {
+    self = SashForm(parent, SWT.HORIZONTAL)
+    self.layoutData = GridData(SWT.FILL, SWT.FILL, true, true)
+    editStackComposite = Composite(self, SWT.FILL)
+    editStack = StackLayout()
+    editView.parent = editStackComposite
+    editTextFile.parent = editStackComposite
+    editStackComposite.layout = editStack
+    editStack.topControl = editView.self
+    preview.parent = self
+    self.setWeights(1, 1)
+  }
+
+  @Subscribe
+  fun fileOpened(f: FileOpened) {
+    val e = f.file
+    if (e is Post) {
+      lastPost = e
+      editStack.topControl = editView.self
+    } else {
+      // TODO non-text files
+      editStack.topControl = editTextFile.self
+    }
+    editStackComposite.layout()
+  }
+}
+
+@Singleton
 class MainGui @Inject constructor(
     val ctx: Context,
     val shell: Shell,
     val display: Display,
     val mainMenu: MainMenu,
     val fileTree: BlogTreeView,
-    val editView: EditView,
-    val preview: Preview,
+    val editView: MainEditView,
     val persist: Persist,
   ) : ShellAdapter() {
   init {
@@ -173,8 +209,7 @@ class MainGui @Inject constructor(
     sash.layoutData = GridData(SWT.FILL, SWT.FILL, true, true)
     fileTree.parent = sash
     editView.parent = sash
-    preview.parent = sash
-    sash.setWeights(1, 4, 4)
+    sash.setWeights(1, 8)
   }
 
   fun run(args: Array<String>) {

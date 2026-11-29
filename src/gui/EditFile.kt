@@ -14,37 +14,34 @@ import jakarta.inject.*
 // TODO dedupe this with Edit[Post]View
 class EditTextFileView @Inject constructor(
   val bus: EventBus,
-  val display: Display,
+  val text: TextEdit,
 ): View<Composite>() {
   var file: StaticFile? = null
   val listeners = mutableListOf<ModifyListener>()
-  lateinit var text: TextEdit
   lateinit var path: Text
   lateinit var usage: Combo
   private val USAGE_OPTIONS = listOf(FileUsage.PUBLISH, FileUsage.TEMPLATE)
   
   override fun build() {
-    self = Composite(parent, SWT.FILL)
-    self.layout = GridLayout(2, false)
+    self = Composite(parent, SWT.FILL.or(SWT.PUSH))
+    self.layout = GridLayout(1, true)
 
     // title
     formLabel(self, "Path")
     path = Text(self, SWT.BORDER)
     path.editable = true
-    path.layoutData = GridData(SWT.FILL, SWT.CENTER, true, false)
+    path.layoutData = GridData(GridData.FILL, SWT.CENTER, true, false)
     path.addListener(SWT.Modify, { modified(it) })
     // usage
     formLabel(self, "Use as...")
     usage = Combo(self, SWT.DROP_DOWN)
     usage.setItems("Public file", "Template")
     usage.data = USAGE_OPTIONS
-    usage.layoutData = GridData(SWT.FILL, SWT.CENTER, true, false)
+    usage.layoutData = GridData(GridData.FILL, SWT.CENTER, true, false)
     usage.addListener(SWT.Selection, { modified(it) })
     // text
-    text = TextEdit(self, display)
-    val textData = GridData(SWT.FILL)
-    textData.horizontalSpan = 2
-    text.layoutData = textData
+    text.parent = self
+    text.layoutData = GridData(GridData.FILL, GridData.FILL, true, true)
     text.addModifyListener({
       val f = file
       if (f != null)
@@ -55,7 +52,8 @@ class EditTextFileView @Inject constructor(
   fun modified(e: Event) {
     val f = file
     if (f == null) return
-    f.usage = USAGE_OPTIONS[usage.selectionIndex]
+    if (usage.selectionIndex >= 0)
+      f.usage = USAGE_OPTIONS[usage.selectionIndex]
     if (f.path != path.text) {
       f.path = path.text
       bus.post(FileRenamed(f))

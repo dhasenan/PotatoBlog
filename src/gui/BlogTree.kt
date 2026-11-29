@@ -18,6 +18,8 @@ import java.util.stream.Stream
 class BlogTreeView @Inject constructor(val bus: EventBus): View<Tree>() {
   val pathToItem = mutableMapOf<String, TreeItem>()
   var blog: Blog? = null
+  lateinit var blogItem: TreeItem
+  lateinit var themeItem: TreeItem
 
   override fun build() {
     val c = Composite(parent as Composite, 0)
@@ -28,6 +30,12 @@ class BlogTreeView @Inject constructor(val bus: EventBus): View<Tree>() {
     self = Tree(c, SWT.MULTI.or(SWT.BORDER))
     self.layoutData = GridData(GridData.FILL_HORIZONTAL.or(GridData.FILL_VERTICAL))
     self.clearAll(true)
+    blogItem = TreeItem(self, 0)
+    blogItem.text = "Blog"
+    blogItem.expanded = true
+    themeItem = TreeItem(self, 0)
+    themeItem.text = "Theme"
+    themeItem.expanded = true
     self.addMouseListener(object: MouseListener {
       override fun mouseDoubleClick(evt: MouseEvent) {
         activate(evt)
@@ -59,20 +67,23 @@ class BlogTreeView @Inject constructor(val bus: EventBus): View<Tree>() {
     }
   }
 
-  fun item(path: String): TreeItem {
+  fun item(path: String, root: TreeItem): TreeItem {
     if (pathToItem.containsKey(path)) {
       return pathToItem[path]!!
     }
+    if (path.length == 0) {
+      return root
+    }
     val p = pathParent(path)
-    if (p == path) {
+    if (p == path && p.length > 0) {
       // root level item
-      val ti = TreeItem(self, 0)
+      val ti = TreeItem(root, 0)
       ti.expanded = true
       ti.text = basename(p)
       pathToItem[p] = ti
-      return ti
+      return root
     }
-    val parent = item(p)
+    val parent = item(p, root)
     val ti = TreeItem(parent, 0)
     ti.expanded = true
     ti.text = basename(path)
@@ -83,19 +94,29 @@ class BlogTreeView @Inject constructor(val bus: EventBus): View<Tree>() {
   @Subscribe
   fun changedBlog(e: ChangedBlog) {
     blog = e.blog
-    self.clearAll(true)
+    blogItem.clearAll(true)
+    themeItem.clearAll(true)
     // TODO sorting
     for (post in e.blog.posts) {
-      item(post.path).data = post
+      item(post.path, blogItem).data = post
     }
     for (staticFile in e.blog.staticFiles) {
-      item(staticFile.path).data = staticFile
+      item(staticFile.path, blogItem).data = staticFile
+    }
+    for (staticFile in e.blog.theme.files) {
+      item(staticFile.path, themeItem).data = staticFile
     }
   }
 
   @Subscribe
   fun fileAdded(e: FileAdded) {
-    item(e.file.path).data = e.file
+    val b = blog
+    if (b == null) return
+    var root = blogItem
+    if (e.file in b.theme.files) {
+      root = themeItem
+    }
+    item(e.file.path, root).data = e.file
   }
 
   fun remove(it: TreeItem) {
@@ -114,8 +135,10 @@ class BlogTreeView @Inject constructor(val bus: EventBus): View<Tree>() {
   fun fileRemoved(e: FileRemoved) {
     if (e.file.path in pathToItem) {
       val it = pathToItem[e.file.path]
+      // TODO
     }
   }
+
   @Subscribe
   fun fileRenamed(e: FileRenamed) {
     // TODO
