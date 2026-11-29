@@ -278,6 +278,7 @@ class EditView @Inject constructor(
 @Singleton
 class Preview @Inject constructor(
   val edit: EditView,
+  val editFile: EditTextFileView,
 ): View<Browser>() {
   var blog: Blog? = null
   var post: Post? = null
@@ -289,6 +290,7 @@ class Preview @Inject constructor(
     // But that seems not to be possible
     // Disabling javascript disables a lot of potential badness
     edit.addModifyListener({ evt -> this.update() })
+    editFile.addModifyListener({ evt -> this.update() })
     showDefaultText()
   }
 
@@ -307,8 +309,6 @@ class Preview @Inject constructor(
     val f = evt.file
     if (f is Post) {
       post = f
-    } else {
-      post = null
     }
     update()
   }

@@ -43,11 +43,10 @@ class SafeObjectHandler : SimpleObjectHandler() {
 class BlogResolver(val blog: Blog) : DefaultResolver() {
   override fun getReader(name: String): Reader? {
     for (file in blog.theme.files) {
-      if (file.path.endsWith("mustache")) {
-        if (bareFileName(file.path) == name) {
-          return StringReader(String(file.data, StandardCharsets.UTF_8))
-        }
-      }
+      if (!file.path.endsWith("mustache")) continue;
+      if (bareFileName(file.path) != name) continue;
+      if (file.unsavedBody != null) return StringReader(file.unsavedBody)
+      return StringReader(String(file.data, StandardCharsets.UTF_8))
     }
     return null
   }

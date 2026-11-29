@@ -12,6 +12,7 @@ import org.eclipse.swt.widgets.*
 import jakarta.inject.*
 
 // TODO dedupe this with Edit[Post]View
+@Singleton
 class EditTextFileView @Inject constructor(
   val bus: EventBus,
   val text: TextEdit,
@@ -23,6 +24,7 @@ class EditTextFileView @Inject constructor(
   private val USAGE_OPTIONS = listOf(FileUsage.PUBLISH, FileUsage.TEMPLATE)
   
   override fun build() {
+    println("build EditTextFileView: ${java.lang.System.identityHashCode(this)}")
     self = Composite(parent, SWT.FILL.or(SWT.PUSH))
     self.layout = GridLayout(1, true)
 
@@ -46,6 +48,9 @@ class EditTextFileView @Inject constructor(
       val f = file
       if (f != null)
         f.unsavedBody = text.text
+        for (listener in listeners) {
+          listener.modifyText(it)
+        }
     })
   }
 
@@ -58,6 +63,10 @@ class EditTextFileView @Inject constructor(
       f.path = path.text
       bus.post(FileRenamed(f))
     }
+    val mod = ModifyEvent(e)
+    for (listener in listeners) {
+      listener.modifyText(mod)
+    }
   }
 
   @Subscribe
@@ -66,6 +75,7 @@ class EditTextFileView @Inject constructor(
     val file = f.file
     if (file !is StaticFile) return
     this.file = file
+    println("fileOpened EditTextFileView: ${java.lang.System.identityHashCode(this)}")
     path.text = file.path
     usage.select(if (file.usage == FileUsage.PUBLISH) { 0 } else { 1 })
     if (file.canEditAsText) {
@@ -82,5 +92,8 @@ class EditTextFileView @Inject constructor(
     val e = file
     if (e == null) return
     e.body = text.text
+  }
+  fun addModifyListener(m: ModifyListener) {
+    listeners.add(m)
   }
 }

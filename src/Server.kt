@@ -13,7 +13,7 @@ val SERVER_PORT = 20145
 val DEFAULT_HTML = """
 <html>
   <body>
-    Select a post to see a preview!
+    Select a post or a page to see a preview!
   </body>
 </html>
 """
