@@ -16,6 +16,90 @@ import java.nio.file.*
 import java.util.stream.Stream
 
 @Singleton
+class EditBlogView @Inject constructor(val bus: EventBus, val mainShell: Shell) {
+  val self: Shell = Shell(mainShell)
+  val name: Text
+  val baseURL: Text
+  val author: Text
+
+  var blog: Blog? = null
+
+  init {
+    self.layout = GridLayout(2, false)
+    formLabel(self, "Name")
+    name = Text(self, SWT.BORDER.or(SWT.FILL))
+    formLabel(self, "Base URL")
+    baseURL = Text(self, SWT.BORDER.or(SWT.FILL))
+    formLabel(self, "Author")
+    author = Text(self, SWT.BORDER.or(SWT.FILL))
+
+    val okCancelComposite = Composite(self, 0)
+    val okCancelData = GridData()
+    okCancelData.horizontalSpan = 2
+    okCancelData.horizontalAlignment = SWT.END
+    okCancelComposite.layoutData = okCancelData
+    val row = RowLayout()
+    row.justify = true
+    row.marginRight = 0
+    okCancelComposite.layout = row
+    val cancelButton = Button(okCancelComposite, SWT.RIGHT)
+    cancelButton.text = "&Cancel"
+    cancelButton.addSelectionListener(object: SelectionListener {
+      override fun widgetSelected(evt: SelectionEvent) { self.visible = false }
+      override fun widgetDefaultSelected(evt: SelectionEvent) { self.close() }
+    })
+    val okButton = Button(okCancelComposite, SWT.RIGHT)
+    okButton.text = "&OK"
+    okButton.addSelectionListener(object: SelectionListener {
+      override fun widgetSelected(evt: SelectionEvent) { saveChanges() }
+      override fun widgetDefaultSelected(evt: SelectionEvent) { saveChanges() }
+    })
+  }
+
+  fun open() {
+    self.open()
+  }
+
+  fun saveChanges() {
+    val b = blog
+    if (b == null) return
+    b.name = name.text
+    b.baseURL = baseURL.text
+    b.author = author.text
+    bus.post(BlogModified(b))
+    self.visible = false
+  }
+
+  @Subscribe
+  fun changedBlog(evt: BlogOpened) {
+    this.blog = null // to suppress change events
+    name.text = evt.blog.name
+    baseURL.text = evt.blog.baseURL
+    author.text = evt.blog.author
+    this.blog = evt.blog
+  }
+}
+
+@Singleton
+class EditMenuView @Inject constructor(
+  val editBlogView: EditBlogView,
+) {
+  lateinit var self: Menu
+  fun build(parent: Menu) {
+    val parentMenu = parent
+    val editItem = MenuItem(parentMenu, SWT.CASCADE)
+    val editMenu = Menu(parentMenu)
+    self = editMenu
+    editItem.text = "&Edit"
+    editItem.menu = editMenu
+
+    val editBlog = MenuItem(editMenu, SWT.PUSH)
+    editBlog.text = "Edit &Blog"
+    editBlog.addListener(SWT.Selection, { editBlogView.open() })
+  }
+}
+
+@Singleton
 class FileMenuView @Inject constructor(
   val controller: FileMenuController,
   val shell: Shell,
@@ -146,11 +230,13 @@ class FileMenuController @Inject constructor(
 class MainMenu @Inject constructor(
   val shell: Shell,
   val files: FileMenuView,
+  val edit: EditMenuView,
 ) {
   init {
     val menu = Menu(shell, SWT.BAR)
     shell.menuBar = menu
     files.build(menu)
+    edit.build(menu)
   }
 }
 

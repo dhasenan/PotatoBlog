@@ -92,7 +92,7 @@ class BlogTreeView @Inject constructor(val bus: EventBus): View<Tree>() {
   }
 
   @Subscribe
-  fun changedBlog(e: ChangedBlog) {
+  fun changedBlog(e: BlogOpened) {
     blog = e.blog
     blogItem.clearAll(true)
     themeItem.clearAll(true)

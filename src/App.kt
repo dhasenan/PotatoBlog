@@ -47,7 +47,7 @@ class Context @Inject constructor(val eventBus: EventBus) {
   fun openBlog(b: Blog, path: String) {
     this.blog = b
     this.blogPath = path
-    eventBus.post(ChangedBlog(b))
+    eventBus.post(BlogOpened(b))
   }
 }
 

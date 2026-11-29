@@ -301,7 +301,7 @@ To preview template changes, open a post or a page first, then open the template
   }
 
   @Subscribe
-  fun changedBlog(evt: ChangedBlog) {
+  fun changedBlog(evt: BlogOpened) {
     blog = evt.blog
     showDefaultText()
   }
@@ -312,6 +312,11 @@ To preview template changes, open a post or a page first, then open the template
     if (f is Post) {
       post = f
     }
+    update()
+  }
+
+  @Subscribe
+  fun blogModified(evt: BlogModified) {
     update()
   }
 
