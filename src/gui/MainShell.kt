@@ -2,6 +2,7 @@ package potatoblog.gui
 
 import potatoblog.*
 import com.google.common.eventbus.Subscribe
+import org.apache.commons.io.FilenameUtils
 import org.eclipse.swt.*
 import org.eclipse.swt.browser.*
 import org.eclipse.swt.custom.*
@@ -130,22 +131,27 @@ class FileMenuView @Inject constructor(
     val openItem = MenuItem(fileMenu, SWT.PUSH)
     openItem.text = "&Open"
     openItem.addListener(SWT.Selection, {e -> controller.openBlog()})
-    newItem.accelerator = ctrl('o')
+    openItem.accelerator = ctrl('o')
 
     val renderItem = MenuItem(fileMenu, SWT.PUSH)
     renderItem.text = "&Render"
     renderItem.addListener(SWT.Selection, {e -> controller.renderBlog()})
-    newItem.accelerator = ctrl('s')
+    renderItem.accelerator = ctrl('r')
 
     val saveItem = MenuItem(fileMenu, SWT.PUSH)
     saveItem.text = "&Save"
     saveItem.addListener(SWT.Selection, {e -> controller.saveBlog()})
-    newItem.accelerator = ctrl('s')
+    saveItem.accelerator = ctrl('s')
+
+    val addFileItem = MenuItem(fileMenu, SWT.PUSH)
+    addFileItem.text = "A&dd File"
+    addFileItem.addListener(SWT.Selection, {e -> controller.addFile()})
+    addFileItem.accelerator = ctrl('d')
 
     val quitItem = MenuItem(fileMenu, SWT.PUSH)
     quitItem.text = "&Quit"
     quitItem.addListener(SWT.Selection, {e -> controller.quit()})
-    newItem.accelerator = ctrl('q')
+    quitItem.accelerator = ctrl('q')
   }
 
   fun getRenderPath(): String? {
@@ -170,6 +176,10 @@ class FileMenuView @Inject constructor(
     val fod = FileDialog(shell, SWT.OPEN)
     fod.setFilterExtensions(arrayOf("*.pblog"))
     return fod.open()
+  }
+
+  fun openFile(): String? {
+    return FileDialog(shell, SWT.OPEN).open()
   }
 }
 
@@ -223,6 +233,31 @@ class FileMenuController @Inject constructor(
 
   fun quit() {
     ctx.eventBus.post(PleaseQuit())
+  }
+
+  fun addFile() {
+    val blog = ctx.blog
+    if (blog == null) return
+    val path = view.openFile()
+    if (path == null) return
+    var name = FilenameUtils.getName(path)
+    if (blog.resource(name) != null) {
+      val baseName = FilenameUtils.getBaseName(name)
+      var ext = FilenameUtils.getExtension(name)
+      if (ext.length > 0) ext = ".$ext"
+      for (i in 1..50) {
+        name = "$baseName($i)$ext"
+        if (blog.resource(name) == null) break
+      }
+      if (blog.resource(name) != null) {
+        name = "$baseName-${java.util.UUID.randomUUID()}$ext"
+      }
+    }
+    val file = StaticFile()
+    file.path = name
+    file.data = Files.readAllBytes(Paths.get(path))
+    blog.staticFiles.add(file)
+    ctx.eventBus.post(FileAdded(file))
   }
 }
 
